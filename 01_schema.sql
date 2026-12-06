@@ -152,7 +152,13 @@ BEGIN
 END$$
 CREATE TRIGGER enrollment_insert BEFORE INSERT ON enrollment FOR EACH ROW
 BEGIN
+ DECLARE group_end DATE;
  CALL check_group_open(NEW.group_id);
+ SELECT end_date INTO group_end FROM study_group
+ WHERE group_id=NEW.group_id FOR SHARE;
+ IF NEW.enrollment_date>group_end THEN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Дата зачисления позже окончания группы';
+ END IF;
  IF NEW.status<>'обучается' THEN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Начальный статус должен быть обучается';
  END IF;
